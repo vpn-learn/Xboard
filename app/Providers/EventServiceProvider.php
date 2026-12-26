@@ -3,11 +3,13 @@
 namespace App\Providers;
 
 use App\Models\Server;
+use App\Models\ServerExit;
 use App\Models\ServerRoute;
 use App\Models\Plan;
 use App\Models\User;
 use App\Observers\PlanObserver;
 use App\Observers\ServerObserver;
+use App\Observers\ServerExitObserver;
 use App\Observers\ServerRouteObserver;
 use App\Observers\UserObserver;
 use Illuminate\Foundation\Support\Providers\EventServiceProvider as ServiceProvider;
@@ -33,6 +35,7 @@ class EventServiceProvider extends ServiceProvider
         User::observe(UserObserver::class);
         Plan::observe(PlanObserver::class);
         Server::observe(ServerObserver::class);
+        ServerExit::observe(ServerExitObserver::class);
         ServerRoute::observe(ServerRouteObserver::class);
 
 

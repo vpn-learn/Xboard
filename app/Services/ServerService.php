@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Server;
+use App\Models\ServerExit;
 use App\Models\ServerMachine;
 use App\Models\ServerRoute;
 use App\Models\User;
@@ -379,6 +380,31 @@ class ServerService
 
         if (!empty($node['custom_routes'])) {
             $response['custom_routes'] = $node['custom_routes'];
+        }
+
+        $groupIds = array_values(array_filter(array_map('intval', $node->group_ids ?? [])));
+        if (!empty($groupIds)) {
+            $exits = ServerExit::query()
+                ->where('enabled', true)
+                ->whereIn('group_id', $groupIds)
+                ->orderBy('id')
+                ->get();
+
+            if ($exits->isNotEmpty()) {
+                $outbounds = collect($response['custom_outbounds'] ?? [])
+                    ->filter(fn($outbound) => is_array($outbound) && !empty($outbound['tag']))
+                    ->keyBy('tag');
+                $exitTags = $exits->pluck('tag')->all();
+
+                foreach ($exits as $exit) {
+                    if (!empty($exit->proxy_tag) && !in_array($exit->proxy_tag, $exitTags, true)) {
+                        continue;
+                    }
+                    $outbounds->put($exit->tag, $exit->toOutbound());
+                }
+
+                $response['custom_outbounds'] = $outbounds->values()->all();
+            }
         }
 
         if (!empty($node['cert_config'])) {

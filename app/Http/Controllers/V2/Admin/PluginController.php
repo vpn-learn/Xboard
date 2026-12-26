@@ -5,6 +5,7 @@ namespace App\Http\Controllers\V2\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Plugin;
 use App\Services\Plugin\PluginManager;
+use App\Services\Plugin\HookManager;
 use App\Services\Plugin\PluginConfigService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
@@ -104,6 +105,10 @@ class PluginController extends Controller
                     }
                 }
                 $isCore = $this->pluginManager->isCorePlugin($code);
+                $adminCrud = $config['admin_crud'] ?? null;
+                if ($adminCrud && $installed && !empty($installedPlugins[$code]['is_enabled'])) {
+                    $adminCrud = HookManager::filter('plugin.admin_crud.schema', $adminCrud, $code);
+                }
                 $plugins[] = [
                     'code' => $config['code'],
                     'name' => $config['name'],
@@ -119,7 +124,7 @@ class PluginController extends Controller
                     'readme' => $readmeContent,
                     'need_upgrade' => $needUpgrade,
                     'admin_menus' => $config['admin_menus'] ?? null,
-                    'admin_crud' => $config['admin_crud'] ?? null,
+                    'admin_crud' => $adminCrud,
                 ];
             }
         }

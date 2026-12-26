@@ -5,6 +5,7 @@ namespace App\Http\Controllers\V2\Admin\Server;
 use App\Http\Controllers\Controller;
 use App\Models\Plan;
 use App\Models\Server;
+use App\Models\ServerExit;
 use App\Models\ServerGroup;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -50,6 +51,9 @@ class GroupController extends Controller
         $serverGroup = ServerGroup::find($groupId);
         if (!$serverGroup) {
             return $this->fail([400202, '组不存在']);
+        }
+        if (ServerExit::where('group_id', $groupId)->exists()) {
+            return $this->fail([400, '该组已被出口管理使用，无法删除']);
         }
         if (Server::whereJsonContains('group_ids', $groupId)->exists()) {
             return $this->fail([400, '该组已被节点所使用，无法删除']);

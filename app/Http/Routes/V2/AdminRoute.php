@@ -5,6 +5,7 @@ use App\Http\Controllers\V2\Admin\ConfigController;
 use App\Http\Controllers\V2\Admin\MailTemplateController;
 use App\Http\Controllers\V2\Admin\PlanController;
 use App\Http\Controllers\V2\Admin\Server\GroupController;
+use App\Http\Controllers\V2\Admin\Server\ExitController;
 use App\Http\Controllers\V2\Admin\Server\RouteController;
 use App\Http\Controllers\V2\Admin\Server\ManageController;
 use App\Http\Controllers\V2\Admin\Server\MachineController;
@@ -78,6 +79,13 @@ class AdminRoute
                 $router->get('/fetch', [RouteController::class, 'fetch']);
                 $router->post('/save', [RouteController::class, 'save']);
                 $router->post('/drop', [RouteController::class, 'drop']);
+            });
+            $router->group([
+                'prefix' => 'server/exit'
+            ], function ($router) {
+                $router->get('/fetch', [ExitController::class, 'fetch']);
+                $router->post('/save', [ExitController::class, 'save']);
+                $router->post('/drop', [ExitController::class, 'drop']);
             });
             // 节点管理接口
             $router->group([
