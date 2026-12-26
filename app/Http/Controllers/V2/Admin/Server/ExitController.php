@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Server;
 use App\Models\ServerExit;
 use App\Models\ServerRoute;
+use App\Models\ServerUserRoute;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 
@@ -128,10 +129,10 @@ class ExitController extends Controller
 
         if ($exit) {
             if ($exit->group_id !== $groupId && $this->isTagReferenced($exit->tag, $exit->id)) {
-                return $this->fail([422, '该出口仍被路由或代理链引用，无法更换权限组']);
+                return $this->fail([422, '该出口仍被路由、用户路由或代理链引用，无法更换权限组']);
             }
             if ($exit->enabled && !$enabled && $this->isTagReferenced($exit->tag, $exit->id)) {
-                return $this->fail([422, '该出口仍被路由或代理链引用，无法禁用']);
+                return $this->fail([422, '该出口仍被路由、用户路由或代理链引用，无法禁用']);
             }
         }
 
@@ -170,7 +171,7 @@ class ExitController extends Controller
             return $this->fail([404, '出口不存在']);
         }
         if ($this->isTagReferenced($exit->tag, $exit->id)) {
-            return $this->fail([422, '该出口仍被路由或代理链引用，无法删除']);
+            return $this->fail([422, '该出口仍被路由、用户路由或代理链引用，无法删除']);
         }
 
         try {
@@ -240,6 +241,10 @@ class ExitController extends Controller
     private function isTagReferenced(string $tag, ?int $ignoreExitId = null): bool
     {
         if (ServerRoute::where('action', 'proxy')->where('action_value', $tag)->exists()) {
+            return true;
+        }
+
+        if (ServerUserRoute::where('outbound_tag', $tag)->exists()) {
             return true;
         }
 

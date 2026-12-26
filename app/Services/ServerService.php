@@ -6,6 +6,7 @@ use App\Models\Server;
 use App\Models\ServerExit;
 use App\Models\ServerMachine;
 use App\Models\ServerRoute;
+use App\Models\ServerUserRoute;
 use App\Models\User;
 use App\Services\Plugin\HookManager;
 use App\Utils\CacheKey;
@@ -404,6 +405,59 @@ class ServerService
                 }
 
                 $response['custom_outbounds'] = $outbounds->values()->all();
+            }
+
+            $userRoutes = ServerUserRoute::query()
+                ->whereIn('group_id', $groupIds)
+                ->whereHas('user', function ($query) {
+                    $query->whereColumn('v2_user.group_id', 'v2_server_user_route.group_id');
+                })
+                ->orderBy('id')
+                ->get();
+
+            if ($userRoutes->isNotEmpty()) {
+                $managedUsers = $userRoutes
+                    ->map(fn (ServerUserRoute $route) => 'user@' . $route->user_id)
+                    ->flip()
+                    ->all();
+
+                $customRoutes = collect($response['custom_routes'] ?? [])
+                    ->filter(fn ($route) => is_array($route))
+                    ->map(function ($route) use ($managedUsers) {
+                        if (!isset($route['user']) || !is_array($route['user']) || empty($route['user'])) {
+                            return $route;
+                        }
+
+                        $allowedKeys = ['type', 'user', 'outboundTag', 'ruleTag'];
+                        foreach (array_keys($route) as $key) {
+                            if (!in_array($key, $allowedKeys, true)) {
+                                return $route;
+                            }
+                        }
+
+                        $remainingUsers = array_values(array_filter(
+                            $route['user'],
+                            fn ($user) => !is_string($user) || !isset($managedUsers[$user])
+                        ));
+
+                        if (empty($remainingUsers)) {
+                            return null;
+                        }
+
+                        $route['user'] = $remainingUsers;
+                        return $route;
+                    })
+                    ->filter()
+                    ->values()
+                    ->all();
+
+                foreach ($userRoutes as $route) {
+                    if ($route->enabled) {
+                        $customRoutes[] = $route->toRouteRule();
+                    }
+                }
+
+                $response['custom_routes'] = $customRoutes;
             }
         }
 

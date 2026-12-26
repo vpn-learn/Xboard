@@ -39,6 +39,21 @@ class ManageController extends Controller
         return $this->success($config['custom_outbounds'] ?? []);
     }
 
+    public function effectiveRoutes(Request $request)
+    {
+        $params = $request->validate([
+            'id' => 'required|integer',
+        ]);
+
+        $server = Server::find($params['id']);
+        if (!$server) {
+            return $this->fail([400202, '服务器不存在']);
+        }
+
+        $config = ServerService::buildNodeConfig($server);
+        return $this->success($config['custom_routes'] ?? []);
+    }
+
     public function sort(Request $request)
     {
         ini_set('post_max_size', '1m');

@@ -7,6 +7,7 @@ use App\Http\Controllers\V2\Admin\PlanController;
 use App\Http\Controllers\V2\Admin\Server\GroupController;
 use App\Http\Controllers\V2\Admin\Server\ExitController;
 use App\Http\Controllers\V2\Admin\Server\RouteController;
+use App\Http\Controllers\V2\Admin\Server\UserRouteController;
 use App\Http\Controllers\V2\Admin\Server\ManageController;
 use App\Http\Controllers\V2\Admin\Server\MachineController;
 use App\Http\Controllers\V2\Admin\OrderController;
@@ -87,12 +88,21 @@ class AdminRoute
                 $router->post('/save', [ExitController::class, 'save']);
                 $router->post('/drop', [ExitController::class, 'drop']);
             });
+            $router->group([
+                'prefix' => 'server/user-route'
+            ], function ($router) {
+                $router->get('/fetch', [UserRouteController::class, 'fetch']);
+                $router->get('/options', [UserRouteController::class, 'options']);
+                $router->post('/save', [UserRouteController::class, 'save']);
+                $router->post('/drop', [UserRouteController::class, 'drop']);
+            });
             // 节点管理接口
             $router->group([
                 'prefix' => 'server/manage'
             ], function ($router) {
                 $router->get('/getNodes', [ManageController::class, 'getNodes']);
                 $router->get('/effectiveOutbounds', [ManageController::class, 'effectiveOutbounds']);
+                $router->get('/effectiveRoutes', [ManageController::class, 'effectiveRoutes']);
                 $router->post('/update', [ManageController::class, 'update']);
                 $router->post('/save', [ManageController::class, 'save']);
                 $router->post('/drop', [ManageController::class, 'drop']);

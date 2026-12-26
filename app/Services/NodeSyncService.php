@@ -35,6 +35,17 @@ class NodeSyncService
     }
 
     /**
+     * Push node config updates to all nodes in the group
+     */
+    public static function notifyConfigUpdatedByGroup(int $groupId): void
+    {
+        $servers = Server::whereJsonContains('group_ids', (string) $groupId)->get();
+        foreach ($servers as $server) {
+            self::notifyConfigUpdated($server->id);
+        }
+    }
+
+    /**
      * Push all users to all nodes in the group
      */
     public static function notifyUsersUpdatedByGroup(int $groupId): void
