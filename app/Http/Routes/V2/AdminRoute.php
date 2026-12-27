@@ -2,6 +2,7 @@
 namespace App\Http\Routes\V2;
 
 use App\Http\Controllers\V2\Admin\ConfigController;
+use App\Http\Controllers\V2\Admin\ExpenseBillController;
 use App\Http\Controllers\V2\Admin\MailTemplateController;
 use App\Http\Controllers\V2\Admin\PlanController;
 use App\Http\Controllers\V2\Admin\Server\GroupController;
@@ -64,6 +65,15 @@ class AdminRoute
                 $router->post('/drop', [PlanController::class, 'drop']);
                 $router->post('/update', [PlanController::class, 'update']);
                 $router->post('/sort', [PlanController::class, 'sort']);
+            });
+
+            // Expense Bill
+            $router->group([
+                'prefix' => 'expense-bill'
+            ], function ($router) {
+                $router->get('/fetch', [ExpenseBillController::class, 'fetch']);
+                $router->post('/save', [ExpenseBillController::class, 'save']);
+                $router->post('/drop', [ExpenseBillController::class, 'drop']);
             });
 
             // Server
