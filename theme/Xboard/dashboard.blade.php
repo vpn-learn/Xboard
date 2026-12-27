@@ -5,6 +5,16 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no" />
   <title>{{$title}}</title>
+  <style>
+    .n-card__content .text-center > img.mb-1em.max-w-full {
+      display: block;
+      width: 112px;
+      height: 112px;
+      max-width: 35%;
+      margin: 0 auto 16px;
+      object-fit: contain;
+    }
+  </style>
   <script type="module" crossorigin src="/theme/{{$theme}}/assets/umi.js"></script>
 </head>
 
