@@ -25,6 +25,25 @@ class ExpenseBillController extends Controller
             });
         }
 
+        $startDate = trim((string) $request->input('start_date', ''));
+        $endDate = trim((string) $request->input('end_date', ''));
+        $isValidDate = static function (string $value): bool {
+            if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) {
+                return false;
+            }
+
+            [$year, $month, $day] = array_map('intval', explode('-', $value));
+
+            return checkdate($month, $day, $year);
+        };
+
+        if ($isValidDate($startDate)) {
+            $query->whereRaw('DATE(FROM_UNIXTIME(bill_at)) >= ?', [$startDate]);
+        }
+        if ($isValidDate($endDate)) {
+            $query->whereRaw('DATE(FROM_UNIXTIME(bill_at)) <= ?', [$endDate]);
+        }
+
         $sortField = (string) $request->input('sort_field', 'bill_at');
         $allowedSortFields = ['id', 'name', 'model', 'category', 'direction', 'amount', 'bill_at', 'created_at', 'updated_at'];
         if (!in_array($sortField, $allowedSortFields, true)) {
@@ -75,8 +94,8 @@ class ExpenseBillController extends Controller
         ], [
             'name.required' => '请填写名称',
             'name.max' => '名称不能超过 100 个字符',
-            'model.max' => '型号不能超过 100 个字符',
-            'category.in' => '类型只能是服务器或其它',
+            'model.max' => '型号SKU不能超过 100 个字符',
+            'category.in' => '类型只能是' . implode('、', ExpenseBill::CATEGORIES),
             'direction.in' => '方向只能是收入或支出',
             'amount_yuan.required' => '请填写金额',
             'amount_yuan.numeric' => '金额格式不正确',

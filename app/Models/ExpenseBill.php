@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 class ExpenseBill extends Model
 {
     public const CATEGORY_SERVER = 'server';
+    public const CATEGORY_DIVIDEND = 'dividend';
     public const CATEGORY_OTHER = 'other';
 
     public const DIRECTION_INCOME = 'income';
@@ -14,6 +15,7 @@ class ExpenseBill extends Model
 
     public const CATEGORIES = [
         self::CATEGORY_SERVER => '服务器',
+        self::CATEGORY_DIVIDEND => '分红',
         self::CATEGORY_OTHER => '其它',
     ];
 

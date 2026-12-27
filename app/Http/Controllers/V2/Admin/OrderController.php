@@ -38,11 +38,19 @@ class OrderController extends Controller
         $pageSize = $request->input('pageSize', 10);
         $orderModel = Order::with('plan:id,name');
 
-        if ($request->boolean('is_commission')) {
+        $isCommission = $request->boolean('is_commission');
+        if ($isCommission) {
             $orderModel->whereNotNull('invite_user_id')
                 ->whereNotIn('status', [0, 2])
                 ->where('commission_balance', '>', 0);
         }
+
+        if ($request->boolean('income_only')) {
+            $orderModel->whereNotIn('status', [Order::STATUS_PENDING, Order::STATUS_CANCELLED])
+                ->whereRaw('(CASE WHEN paid_at > 0 THEN paid_at ELSE created_at END) > 0');
+        }
+
+        $this->applyDateFilters($request, $orderModel, $isCommission);
 
         $this->applyFiltersAndSorts($request, $orderModel);
 
@@ -67,6 +75,44 @@ class OrderController extends Controller
     {
         $this->applyFilters($request, $builder);
         $this->applySorting($request, $builder);
+    }
+
+    private function applyDateFilters(Request $request, Builder $builder, bool $isCommission): void
+    {
+        $startDate = trim((string) $request->input('start_date', ''));
+        $endDate = trim((string) $request->input('end_date', ''));
+        $isValidDate = static function (string $value): bool {
+            if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) {
+                return false;
+            }
+
+            [$year, $month, $day] = array_map('intval', explode('-', $value));
+
+            return checkdate($month, $day, $year);
+        };
+
+        if ($isCommission) {
+            if ($isValidDate($startDate)) {
+                $builder->whereHas('commission_log', function ($query) use ($startDate) {
+                    $query->whereRaw('DATE(FROM_UNIXTIME(created_at)) >= ?', [$startDate]);
+                });
+            }
+            if ($isValidDate($endDate)) {
+                $builder->whereHas('commission_log', function ($query) use ($endDate) {
+                    $query->whereRaw('DATE(FROM_UNIXTIME(created_at)) <= ?', [$endDate]);
+                });
+            }
+
+            return;
+        }
+
+        $dateExpression = 'DATE(FROM_UNIXTIME(CASE WHEN paid_at > 0 THEN paid_at ELSE created_at END))';
+        if ($isValidDate($startDate)) {
+            $builder->whereRaw("{$dateExpression} >= ?", [$startDate]);
+        }
+        if ($isValidDate($endDate)) {
+            $builder->whereRaw("{$dateExpression} <= ?", [$endDate]);
+        }
     }
 
     private function applyFilters(Request $request, Builder $builder): void

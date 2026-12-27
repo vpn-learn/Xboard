@@ -3,6 +3,7 @@ namespace App\Http\Routes\V2;
 
 use App\Http\Controllers\V2\Admin\ConfigController;
 use App\Http\Controllers\V2\Admin\ExpenseBillController;
+use App\Http\Controllers\V2\Admin\FinancialReportController;
 use App\Http\Controllers\V2\Admin\MailTemplateController;
 use App\Http\Controllers\V2\Admin\PlanController;
 use App\Http\Controllers\V2\Admin\Server\GroupController;
@@ -74,6 +75,13 @@ class AdminRoute
                 $router->get('/fetch', [ExpenseBillController::class, 'fetch']);
                 $router->post('/save', [ExpenseBillController::class, 'save']);
                 $router->post('/drop', [ExpenseBillController::class, 'drop']);
+            });
+
+            // Financial Report
+            $router->group([
+                'prefix' => 'financial-report'
+            ], function ($router) {
+                $router->get('/fetch', [FinancialReportController::class, 'fetch']);
             });
 
             // Server
