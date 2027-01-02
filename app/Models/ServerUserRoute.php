@@ -13,7 +13,7 @@ class ServerUserRoute extends Model
 
     protected $casts = [
         'group_id' => 'integer',
-        'user_id' => 'integer',
+        'user_id' => 'string',
         'enabled' => 'boolean',
         'created_at' => 'timestamp',
         'updated_at' => 'timestamp',
@@ -24,16 +24,29 @@ class ServerUserRoute extends Model
         return $this->belongsTo(ServerGroup::class, 'group_id', 'id');
     }
 
-    public function user(): BelongsTo
+    public function userIds(): array
     {
-        return $this->belongsTo(User::class, 'user_id', 'id');
+        $ids = [];
+        foreach (explode(',', (string) $this->user_id) as $value) {
+            $value = trim($value);
+            if ($value !== '' && ctype_digit($value)) {
+                $ids[] = (int) $value;
+            }
+        }
+
+        $ids = array_values(array_unique($ids));
+        sort($ids, SORT_NUMERIC);
+
+        return $ids;
     }
 
-    public function toRouteRule(): array
+    public function toRouteRule(?array $validUserIds = null): array
     {
+        $userIds = $validUserIds ?? $this->userIds();
+
         return [
             'type' => 'field',
-            'user' => ['user@' . $this->user_id],
+            'user' => array_map(fn (int $id) => 'user@' . $id, $userIds),
             'outboundTag' => $this->outbound_tag,
             'ruleTag' => 'user-route-' . $this->id,
         ];

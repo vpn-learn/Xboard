@@ -409,15 +409,39 @@ class ServerService
 
             $userRoutes = ServerUserRoute::query()
                 ->whereIn('group_id', $groupIds)
-                ->whereHas('user', function ($query) {
-                    $query->whereColumn('v2_user.group_id', 'v2_server_user_route.group_id');
-                })
                 ->orderBy('id')
                 ->get();
 
+            $referencedUserIds = $userRoutes
+                ->flatMap(fn (ServerUserRoute $route) => $route->userIds())
+                ->unique()
+                ->values();
+            $routeUsers = $referencedUserIds->isEmpty()
+                ? collect()
+                : User::query()->whereIn('id', $referencedUserIds)->get()->keyBy('id');
+
+            $validUserIdsByRoute = [];
+            $userRoutes = $userRoutes
+                ->map(function (ServerUserRoute $route) use ($routeUsers, &$validUserIdsByRoute) {
+                    $validUserIdsByRoute[$route->id] = collect($route->userIds())
+                        ->filter(function ($id) use ($route, $routeUsers) {
+                            $user = $routeUsers->get($id);
+
+                            return $user && (int) $user->group_id === (int) $route->group_id;
+                        })
+                        ->values()
+                        ->all();
+
+                    return $route;
+                })
+                ->filter(fn (ServerUserRoute $route) => !empty($validUserIdsByRoute[$route->id]))
+                ->values();
+
             if ($userRoutes->isNotEmpty()) {
-                $managedUsers = $userRoutes
-                    ->map(fn (ServerUserRoute $route) => 'user@' . $route->user_id)
+                $managedUsers = collect($validUserIdsByRoute)
+                    ->flatten()
+                    ->unique()
+                    ->map(fn ($id) => 'user@' . $id)
                     ->flip()
                     ->all();
 
@@ -453,7 +477,7 @@ class ServerService
 
                 foreach ($userRoutes as $route) {
                     if ($route->enabled) {
-                        $customRoutes[] = $route->toRouteRule();
+                        $customRoutes[] = $route->toRouteRule($validUserIdsByRoute[$route->id]);
                     }
                 }
 
