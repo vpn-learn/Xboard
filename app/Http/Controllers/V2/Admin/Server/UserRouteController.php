@@ -52,6 +52,21 @@ class UserRouteController extends Controller
             });
         }
 
+        $groupFilter = $request->input('group_ids');
+        if ($groupFilter === null || $groupFilter === '') {
+            $groupFilter = $request->input('group_id');
+        }
+        if ($groupFilter !== null && $groupFilter !== '') {
+            $rawGroupIds = is_array($groupFilter) ? $groupFilter : explode(',', (string) $groupFilter);
+            $groupIds = array_values(array_unique(array_filter(
+                array_map('intval', $rawGroupIds),
+                fn ($id) => $id > 0
+            )));
+            if (!empty($groupIds)) {
+                $query->whereIn('group_id', $groupIds);
+            }
+        }
+
         $sortField = (string) $request->input('sort_field', 'id');
         $allowedSortFields = ['id', 'name', 'group_id', 'user_id', 'outbound_tag', 'enabled', 'created_at', 'updated_at'];
         if (!in_array($sortField, $allowedSortFields, true)) {
